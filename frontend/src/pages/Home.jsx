@@ -1,199 +1,211 @@
 // frontend/src/pages/Home.jsx
-import { useState, useRef } from 'react';
-import { UploadCloud, Leaf, AlertTriangle, ShieldCheck, ArrowRight, CheckCircle2, Activity } from 'lucide-react';
-import api from '../lib/axios';
+import { useState } from 'react';
+import { 
+  UploadCloud, Target, Lightbulb, MapPin, Search, Activity, 
+  ShieldCheck, ArrowRight, CloudRain, Sprout, Stethoscope, Droplets, BookOpen, MessageSquare 
+} from 'lucide-react';
 import useAuthStore from '../store/useAuthStore';
+
+// Dummy Data for Encyclopedia
+const plantEncyclopedia = [
+  { name: 'Tomato', type: 'Vegetable', uses: 'Edible, high in Vitamin C.', care: 'Full sun, regular watering.' },
+  { name: 'Holy Basil (Tulsi)', type: 'Herb', uses: 'Medicinal, immune booster.', care: 'Moderate watering, warm climate.' },
+  { name: 'Aloe Vera', type: 'Succulent', uses: 'Medicinal, skin care.', care: 'Low water, bright indirect light.' },
+  { name: 'Wheat', type: 'Cereal Grain', uses: 'Edible staple crop.', care: 'Requires cool weather for early growth.' },
+  { name: 'Cotton', type: 'Cash Crop', uses: 'Textiles, seed oil.', care: 'Requires long frost-free periods.' },
+  { name: 'Marigold', type: 'Flower', uses: 'Decorative, pest deterrent.', care: 'Full sun, moderate water.' },
+];
 
 const Home = () => {
   const { user } = useAuthStore();
-  const [selectedFile, setSelectedFile] = useState(null);
-  const [cropType, setCropType] = useState('wheat');
-  const [isHovering, setIsHovering] = useState(false);
-  const fileInputRef = useRef(null);
-
-  // API Interaction State
-  const [isAnalyzing, setIsAnalyzing] = useState(false);
-  const [diagnosisResult, setDiagnosisResult] = useState(null);
-  const [error, setError] = useState(null);
-
-  const handleDragOver = (e) => { e.preventDefault(); setIsHovering(true); };
-  const handleDragLeave = () => setIsHovering(false);
-  const handleDrop = (e) => {
-    e.preventDefault();
-    setIsHovering(false);
-    if (e.dataTransfer.files && e.dataTransfer.files[0]) {
-      setSelectedFile(e.dataTransfer.files[0]);
-    }
-  };
-
-  const handleRunDiagnosis = async () => {
-    if (!user) {
-      setError("Please log in to use the AI Crop Doctor.");
-      return;
-    }
-    if (!selectedFile) return;
-
-    setIsAnalyzing(true);
-    setError(null);
-    setDiagnosisResult(null);
-
-    const formData = new FormData();
-    formData.append('image', selectedFile);
-    formData.append('cropType', cropType);
-
-    try {
-      const response = await api.post('/crops/diagnose', formData, {
-        headers: { 'Content-Type': 'multipart/form-data' },
-      });
-      setDiagnosisResult(response.data.data.aiDiagnosis);
-    } catch (err) {
-      setError(err.response?.data?.message || "Failed to analyze the image. Please try again.");
-    } finally {
-      setIsAnalyzing(false);
-    }
-  };
-
+  const [activeTab, setActiveTab] = useState('disease'); // 'disease', 'identify', 'care'
+  
   return (
-    <div className="pb-12 w-full">
-      {/* ================= HERO SECTION ================= */}
-      <section className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center mb-20">
+    <div className="w-full">
+      
+      {/* ================= 1. HERO SECTION ================= */}
+      <section id="home" className="pt-32 pb-20 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col items-center text-center">
         <div className="inline-flex items-center space-x-2 bg-green-100 text-green-800 px-4 py-2 rounded-full text-sm font-semibold mb-6">
           <ShieldCheck className="w-4 h-4" />
-          <span>Empowering Indian Farmers with AI</span>
+          <span>Empowering Farmers, Nurseries & Communities with AI</span>
         </div>
-        
         <h1 className="text-5xl md:text-7xl font-extrabold text-gray-900 tracking-tight leading-tight mb-6 max-w-4xl">
-          Smarter Farming. <br className="hidden md:block"/>
+          Smarter Growing. <br className="hidden md:block"/>
           <span className="text-transparent bg-clip-text bg-gradient-to-r from-green-600 to-emerald-400">
             Better Yields.
           </span>
         </h1>
-        
         <p className="text-xl text-gray-600 mb-10 max-w-2xl mx-auto leading-relaxed">
-          Get real-time crop disease diagnosis, local weather advisories, and expert guidance directly from Rythu Seva Kendras.
+          From voice-based weather advisories for marginal farmers to instant botanical identification for home gardeners.
         </p>
-        
-        <button 
-          onClick={() => document.getElementById('ai-scanner').scrollIntoView({ behavior: 'smooth' })}
-          className="bg-green-600 text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-green-700 shadow-lg shadow-green-200 transition-all flex items-center space-x-2"
-        >
-          <span>Scan Your Crop Now</span>
+        <button onClick={() => document.getElementById('ai-workspace').scrollIntoView({ behavior: 'smooth' })} className="bg-green-600 text-white px-8 py-4 rounded-xl text-lg font-semibold hover:bg-green-700 shadow-lg transition-all flex items-center space-x-2">
+          <span>Enter AI Workspace</span>
           <ArrowRight className="w-5 h-5" />
         </button>
       </section>
 
-      {/* ================= AI DIAGNOSIS SCANNER ================= */}
-      <section id="ai-scanner" className="max-w-4xl mx-auto px-4 sm:px-6 lg:px-8 mb-24">
-        <div className="bg-white rounded-3xl shadow-xl border border-gray-100 p-8 md:p-12 overflow-hidden relative">
-          <div className="absolute top-0 right-0 -mr-16 -mt-16 w-64 h-64 bg-green-50 rounded-full blur-3xl opacity-60 pointer-events-none"></div>
-
-          <div className="relative z-10">
-            <h2 className="text-3xl font-bold text-gray-900 mb-2">AI Crop Doctor</h2>
-            <p className="text-gray-500 mb-8">Upload a clear photo of your plant's leaves for an instant Gemini AI analysis.</p>
-
-            {error && (
-              <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 flex items-center space-x-2 border border-red-100">
-                <AlertTriangle className="w-5 h-5" />
-                <span>{error}</span>
-              </div>
-            )}
-
-            <form className="space-y-6">
-              <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">Select Crop Type</label>
-                <div className="relative">
-                  <Leaf className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
-                  <select 
-                    value={cropType}
-                    onChange={(e) => setCropType(e.target.value)}
-                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 focus:border-transparent outline-none transition-all"
-                  >
-                    <option value="wheat">Wheat</option>
-                    <option value="rice">Rice / Paddy</option>
-                    <option value="cotton">Cotton</option>
-                    <option value="tomato">Tomato</option>
-                  </select>
-                </div>
-              </div>
-
-              <div 
-                className={`mt-4 border-2 border-dashed rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer transition-all ${
-                  isHovering ? 'border-green-500 bg-green-50' : 'border-gray-300 bg-gray-50 hover:border-green-400 hover:bg-gray-100'
-                }`}
-                onDragOver={handleDragOver}
-                onDragLeave={handleDragLeave}
-                onDrop={handleDrop}
-                onClick={() => fileInputRef.current.click()}
-              >
-                <UploadCloud className={`w-12 h-12 mb-4 ${selectedFile ? 'text-green-500' : 'text-gray-400'}`} />
-                {selectedFile ? (
-                  <div className="text-green-700 font-medium">{selectedFile.name} ready.</div>
-                ) : (
-                  <>
-                    <span className="text-gray-700 font-medium mb-1">Click to upload or drag and drop</span>
-                    <span className="text-gray-500 text-sm">SVG, PNG, JPG (max. 5MB)</span>
-                  </>
-                )}
-                <input 
-                  type="file" 
-                  className="hidden" 
-                  ref={fileInputRef}
-                  accept="image/*"
-                  onChange={(e) => setSelectedFile(e.target.files[0])}
-                />
-              </div>
-
-              <button 
-                type="button" 
-                onClick={handleRunDiagnosis}
-                disabled={!selectedFile || isAnalyzing}
-                className="w-full bg-gray-900 text-white font-semibold py-4 rounded-xl hover:bg-gray-800 transition-colors disabled:bg-gray-400 flex items-center justify-center space-x-2"
-              >
-                {isAnalyzing ? (
-                  <>
-                    <Activity className="w-5 h-5 animate-spin" />
-                    <span>Analyzing with Gemini AI...</span>
-                  </>
-                ) : (
-                  <>
-                    <AlertTriangle className="w-5 h-5" />
-                    <span>{user ? "Run AI Diagnosis" : "Login Required to Analyze"}</span>
-                  </>
-                )}
-              </button>
-            </form>
-
-            {/* ================= RESULTS PANEL ================= */}
-            {diagnosisResult && (
-              <div className="mt-8 p-6 bg-green-50 border border-green-200 rounded-2xl animate-in fade-in slide-in-from-bottom-4 duration-500">
-                <h3 className="text-xl font-bold text-green-900 mb-4 flex items-center space-x-2">
-                  <CheckCircle2 className="text-green-600" />
-                  <span>Analysis Complete</span>
-                </h3>
-                
-                <div className="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
-                  <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                    <p className="text-sm text-gray-500 font-medium">Detected Disease</p>
-                    <p className="text-lg font-bold text-gray-900">{diagnosisResult.diseaseName}</p>
-                  </div>
-                  <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                    <p className="text-sm text-gray-500 font-medium">AI Confidence</p>
-                    <p className="text-lg font-bold text-gray-900">
-                      {Math.round(diagnosisResult.confidenceScore * 100)}%
-                    </p>
-                  </div>
-                </div>
-
-                <div className="bg-white p-4 rounded-xl shadow-sm border border-gray-100">
-                  <p className="text-sm text-gray-500 font-medium mb-1">Recommended Action</p>
-                  <p className="text-gray-800 leading-relaxed">{diagnosisResult.treatmentRecommendation}</p>
-                </div>
-              </div>
-            )}
-            
+      {/* ================= 2. ABOUT (HACKATHON CONTEXT) ================= */}
+      <section id="about" className="bg-green-900 text-white py-20 px-4 sm:px-6 lg:px-8 relative">
+        <div className="max-w-7xl mx-auto grid grid-cols-1 md:grid-cols-2 gap-12 relative z-10">
+          <div>
+            <div className="w-12 h-12 bg-red-500/20 rounded-xl flex items-center justify-center mb-6">
+              <Target className="w-6 h-6 text-red-300" />
+            </div>
+            <h2 className="text-3xl font-bold mb-4">The Problem</h2>
+            <p className="text-green-100 leading-relaxed text-lg">
+              Growers often face crop failure from unpredictable monsoons and a lack of data-driven guidance. Choices are based on habit rather than real-time soil health, groundwater depth, or rainfall data, leading to severe financial loss.
+            </p>
+          </div>
+          <div>
+            <div className="w-12 h-12 bg-blue-500/20 rounded-xl flex items-center justify-center mb-6">
+              <Lightbulb className="w-6 h-6 text-blue-300" />
+            </div>
+            <h2 className="text-3xl font-bold mb-4">Our Mission</h2>
+            <p className="text-green-100 leading-relaxed text-lg">
+              To build an inclusive, multi-lingual agricultural intelligence platform. We deliver smart recommendations, real-time alerts via Voice and SMS, and seamless AI diagnostic connections directly to expert centers.
+            </p>
           </div>
         </div>
       </section>
+
+      {/* ================= 3. THE 6 CORE SERVICES ================= */}
+      <section id="services" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-slate-50">
+        <div className="text-center mb-16">
+          <h2 className="text-4xl font-bold text-gray-900">Platform Services</h2>
+          <p className="mt-4 text-xl text-gray-600">A unified ecosystem for agriculture and horticulture.</p>
+        </div>
+        
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+          
+          {/* Hackathon Core 1 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <Sprout className="w-10 h-10 text-green-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Smart Crop Engine</h3>
+            <p className="text-gray-600">Leverages Open-Meteo satellite and soil moisture data to recommend the most resilient and profitable crops for your exact coordinates.</p>
+          </div>
+
+          {/* Hackathon Core 2 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <CloudRain className="w-10 h-10 text-blue-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Voice & SMS Alerts</h3>
+            <p className="text-gray-600">Real-time advisory and dry-spell alerts delivered in Indic languages via Twilio and Vapi voice infrastructure for irrigation guidance.</p>
+          </div>
+
+          {/* Hackathon Core 3 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <Stethoscope className="w-10 h-10 text-red-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Rythu Seva Integration</h3>
+            <p className="text-gray-600">Log crop health via photo or voice for AI diagnosis. Severe cases are automatically escalated to Rythu Seva Kendras for expert follow-up.</p>
+          </div>
+
+          {/* Extension 1 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <Search className="w-10 h-10 text-amber-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Plant Identification</h3>
+            <p className="text-gray-600">Snap a photo to instantly learn a plant's name, edible status, and medicinal advantages. Perfect for nurseries and foragers.</p>
+          </div>
+
+          {/* Extension 2 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <Activity className="w-10 h-10 text-purple-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Disease Detection</h3>
+            <p className="text-gray-600">Understand the root cause of infections, measure severity, and get immediate, actionable measures to cure and prevent future spread.</p>
+          </div>
+
+          {/* Extension 3 */}
+          <div className="bg-white p-8 rounded-3xl shadow-sm border border-gray-100 hover:shadow-lg transition-all">
+            <Droplets className="w-10 h-10 text-teal-600 mb-4" />
+            <h3 className="text-xl font-bold mb-2">Localized Care Plans</h3>
+            <p className="text-gray-600">Input your plant and location to generate a hyper-local care schedule, validating if your environment is suitable for the species.</p>
+          </div>
+
+        </div>
+      </section>
+
+      {/* ================= 4. THE AI WORKSPACE ================= */}
+      <section id="ai-workspace" className="py-24 max-w-5xl mx-auto px-4 sm:px-6 lg:px-8">
+        <div className="bg-white rounded-3xl shadow-2xl border border-gray-100 overflow-hidden">
+          
+          <div className="flex border-b border-gray-100 bg-slate-50 overflow-x-auto">
+            <button onClick={() => setActiveTab('disease')} className={`flex-1 py-4 px-6 font-semibold whitespace-nowrap ${activeTab === 'disease' ? 'text-green-700 border-b-2 border-green-600 bg-white' : 'text-gray-500 hover:bg-gray-100'}`}>Disease Diagnostics</button>
+            <button onClick={() => setActiveTab('identify')} className={`flex-1 py-4 px-6 font-semibold whitespace-nowrap ${activeTab === 'identify' ? 'text-green-700 border-b-2 border-green-600 bg-white' : 'text-gray-500 hover:bg-gray-100'}`}>Plant Identifier</button>
+            <button onClick={() => setActiveTab('care')} className={`flex-1 py-4 px-6 font-semibold whitespace-nowrap ${activeTab === 'care' ? 'text-green-700 border-b-2 border-green-600 bg-white' : 'text-gray-500 hover:bg-gray-100'}`}>Care Plan Generator</button>
+          </div>
+
+          <div className="p-8 md:p-12">
+            <h2 className="text-3xl font-bold text-gray-900 mb-2">
+              {activeTab === 'disease' && "Diagnose Health & Log to Rythu Seva"}
+              {activeTab === 'identify' && "Discover Botanical Details"}
+              {activeTab === 'care' && "Generate Local Care Plan"}
+            </h2>
+            <p className="text-gray-500 mb-8">Powered by Gemini Multimodal AI.</p>
+
+            <form className="space-y-6">
+              {activeTab === 'care' ? (
+                <>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Target Plant / Crop</label>
+                    <input type="text" placeholder="e.g., Tomato, Rose, Wheat" className="w-full px-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none" />
+                  </div>
+                  <div>
+                    <label className="block text-sm font-medium text-gray-700 mb-2">Your Location</label>
+                    <div className="relative">
+                      <MapPin className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                      <input type="text" placeholder="City, State" className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none" />
+                    </div>
+                  </div>
+                </>
+              ) : (
+                <div className="border-2 border-dashed border-gray-300 bg-gray-50 rounded-2xl p-10 flex flex-col items-center justify-center text-center cursor-pointer hover:border-green-400 hover:bg-gray-100 transition-all">
+                  <UploadCloud className="w-12 h-12 mb-4 text-gray-400" />
+                  <span className="text-gray-700 font-medium mb-1">Click to upload or drag and drop</span>
+                  <span className="text-gray-500 text-sm">Upload a clear photo of the leaf or plant</span>
+                </div>
+              )}
+
+              <button type="button" className="w-full bg-gray-900 text-white font-semibold py-4 rounded-xl hover:bg-gray-800 transition-colors flex items-center justify-center space-x-2">
+                <span>{user ? "Run AI Analysis" : "Login Required to Analyze"}</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      {/* ================= 5. ENCYCLOPEDIA ================= */}
+      <section id="encyclopedia" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 bg-slate-50 rounded-3xl mb-24">
+        <div className="text-center mb-16">
+          <BookOpen className="w-12 h-12 text-green-600 mx-auto mb-4" />
+          <h2 className="text-4xl font-bold text-gray-900">Plant Encyclopedia</h2>
+          <p className="mt-4 text-xl text-gray-600 max-w-2xl mx-auto">Explore our growing database of plants, their uses, and care requirements.</p>
+        </div>
+        
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+          {plantEncyclopedia.map((plant, idx) => (
+            <div key={idx} className="bg-white p-6 rounded-2xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow">
+              <h3 className="text-xl font-bold text-green-900 mb-1">{plant.name}</h3>
+              <span className="inline-block px-3 py-1 bg-green-100 text-green-800 text-xs font-semibold rounded-full mb-4">{plant.type}</span>
+              <p className="text-sm text-gray-600 mb-2"><strong>Uses:</strong> {plant.uses}</p>
+              <p className="text-sm text-gray-600"><strong>Care:</strong> {plant.care}</p>
+            </div>
+          ))}
+        </div>
+      </section>
+
+      {/* ================= 6. CONTACT / SUPPORT ================= */}
+      <section id="contact" className="py-24 bg-gray-900 text-white px-4 sm:px-6 lg:px-8">
+        <div className="max-w-4xl mx-auto text-center">
+          <MessageSquare className="w-12 h-12 text-green-400 mx-auto mb-4" />
+          <h2 className="text-4xl font-bold mb-6">Need Expert Help?</h2>
+          <p className="text-lg text-gray-400 mb-10">Connect directly with Rythu Seva Kendras or speak to an agronomist regarding your AI diagnosis.</p>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+            <input type="text" placeholder="Your Name" className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-white" />
+            <input type="tel" placeholder="Phone Number" className="w-full px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-white" />
+            <textarea placeholder="How can we help?" className="w-full md:col-span-2 px-4 py-3 bg-gray-800 border border-gray-700 rounded-xl focus:ring-2 focus:ring-green-500 outline-none text-white h-32 resize-none"></textarea>
+            <button className="md:col-span-2 w-full bg-green-600 font-semibold py-4 rounded-xl hover:bg-green-700 transition-colors">Send Request</button>
+          </div>
+        </div>
+      </section>
+
     </div>
   );
 };
