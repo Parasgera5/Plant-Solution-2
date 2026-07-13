@@ -159,10 +159,14 @@ const Home = () => {
         </section>
 
         {/* ================= 5. AI WORKSPACE (Light Glassmorphism for inputs) ================= */}
+{/* ================= 5. AI WORKSPACE (Light Glassmorphism for inputs) ================= */}
         <section id="ai-workspace" className="py-24 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
           <div className="bg-white/80 backdrop-blur-3xl border border-white/60 rounded-[3rem] shadow-[0_0_50px_-12px_rgba(0,0,0,0.5)] overflow-hidden">
+            
             <div className="flex border-b border-gray-200 bg-white/50 overflow-x-auto no-scrollbar backdrop-blur-md p-2 gap-2">
-              {['disease', 'identify', 'care', 'smart-crop', 'alerts'].map((tab) => (
+              
+              {/* Render Standard Tabs for everyone */}
+              {['disease', 'identify', 'care', 'smart-crop'].map((tab) => (
                 <button 
                   key={tab} onClick={() => setActiveTab(tab)} 
                   className={`flex-1 min-w-[180px] py-4 px-6 font-bold rounded-2xl whitespace-nowrap transition-all ${activeTab === tab ? 'bg-green-600 text-white shadow-md' : 'text-green-950 hover:bg-green-100/50'}`}
@@ -170,17 +174,34 @@ const Home = () => {
                   {tab.replace('-', ' ').toUpperCase()}
                 </button>
               ))}
+
+              {/* ONLY RENDER ALERTS TAB IF USER IS EXPERT OR ADMIN */}
+              {user && (user.role === 'expert' || user.role === 'admin') && (
+                <button 
+                  onClick={() => setActiveTab('alerts')} 
+                  className={`flex-1 min-w-[180px] py-4 px-6 font-bold rounded-2xl whitespace-nowrap transition-all ${activeTab === 'alerts' ? 'bg-blue-600 text-white shadow-md' : 'text-blue-900 hover:bg-blue-100/50'}`}
+                >
+                  BROADCAST ALERTS
+                </button>
+              )}
             </div>
+
             <div className="p-6 md:p-12 min-h-[500px]">
-              {activeTab === 'disease' && <DiseaseDetection />}
-              {activeTab === 'identify' && <PlantId />}
-              {activeTab === 'care' && <CarePlan />}
-              {activeTab === 'smart-crop' && <SmartCrop />}
-              {activeTab === 'alerts' && <Alerts />}
+              {/* Security check: If persistent state is 'alerts' but user isn't allowed, show Disease instead */}
+              {activeTab === 'alerts' && (!user || (user.role !== 'expert' && user.role !== 'admin')) ? (
+                <DiseaseDetection /> 
+              ) : (
+                <>
+                  {activeTab === 'disease' && <DiseaseDetection />}
+                  {activeTab === 'identify' && <PlantId />}
+                  {activeTab === 'care' && <CarePlan />}
+                  {activeTab === 'smart-crop' && <SmartCrop />}
+                  {activeTab === 'alerts' && <Alerts />}
+                </>
+              )}
             </div>
           </div>
         </section>
-
         {/* ================= 6. VLOGS & RECOVERY JOURNEY ================= */}
         <section id="vlogs" className="py-24 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 scroll-mt-20">
           <div className="mb-16 text-center">

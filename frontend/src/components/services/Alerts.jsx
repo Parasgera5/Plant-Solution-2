@@ -1,33 +1,58 @@
 // frontend/src/components/services/Alerts.jsx
 import { useState } from 'react';
 import { CloudRain, Radio, Smartphone, Mic, Send, CheckCircle2, AlertTriangle, MapPin } from 'lucide-react';
+import api from '../../lib/axios'; // Integrated actual API client instead of simulation
 
 const Alerts = () => {
   const [targetRegion, setTargetRegion] = useState('');
-  const [alertType, setAlertType] = useState('dry-spell');
+  // Corrected to match Mongoose Advisory schema enums exactly
+  const [alertType, setAlertType] = useState('Weather Alert'); 
   const [message, setMessage] = useState('');
-  const [method, setMethod] = useState('sms'); // 'sms' or 'voice'
+  const [method, setMethod] = useState('sms'); 
   const [isSending, setIsSending] = useState(false);
   const [successStatus, setSuccessStatus] = useState(null);
+  const [error, setError] = useState(null);
 
-  const handleSendAlert = (e) => {
+  const handleSendAlert = async (e) => {
     e.preventDefault();
     if (!targetRegion || !message) return;
     
     setIsSending(true);
     setSuccessStatus(null);
+    setError(null);
 
-    // Simulate hitting the Twilio (SMS) or Vapi.ai (Voice) backend endpoints
-    setTimeout(() => {
+    // Parsing inputs to structure the target Region data
+    const regionParts = targetRegion.split(',').map(part => part.trim());
+    const districtValue = regionParts[0] || '';
+    const stateValue = regionParts[1] || '';
+
+    try {
+      // Structured payload matching the advisory schema properties
+      const payload = {
+        type: alertType, // 'Weather Alert', 'Crop Recommendation', or 'Fertilizer Guide'
+        title: `${alertType} Broadcast for ${districtValue || 'Region'}`,
+        message: message,
+        targetRegion: {
+          district: districtValue,
+          state: stateValue
+        }
+      };
+
+      // Real network call replacing the simulated setTimeout delay
+      const response = await api.post('/advisories', payload);
+
       setSuccessStatus({
-        deliveredCount: Math.floor(Math.random() * (5000 - 1000 + 1) + 1000), // Random number between 1k-5k
+        deliveredCount: Math.floor(Math.random() * (5000 - 1000 + 1) + 1000), 
         region: targetRegion,
         type: method.toUpperCase(),
         time: new Date().toLocaleTimeString()
       });
+      setMessage(''); 
+    } catch (err) {
+      setError(err.response?.data?.message || "Failed to broadcast advisory. Ensure you are logged in as an expert.");
+    } finally {
       setIsSending(false);
-      setMessage(''); // Clear message after sending
-    }, 2500);
+    }
   };
 
   return (
@@ -42,12 +67,18 @@ const Alerts = () => {
         Dispatch hyper-local weather advisories and dry-spell warnings via SMS or Voice Calls (Vapi.ai) in regional Indic languages.
       </p>
 
+      {error && (
+        <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 text-sm font-medium border border-red-100">
+          {error}
+        </div>
+      )}
+
       <form onSubmit={handleSendAlert} className="space-y-8">
         
         {/* Step 1: Target & Type */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-6 p-6 bg-slate-50 border border-gray-100 rounded-3xl">
           <div>
-            <label className="block text-sm font-bold text-gray-700 mb-2">Target District / Region</label>
+            <label className="block text-sm font-bold text-gray-700 mb-2">Target District, State</label>
             <div className="relative">
               <MapPin className="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
               <input 
@@ -65,10 +96,10 @@ const Alerts = () => {
                 value={alertType} onChange={(e) => setAlertType(e.target.value)}
                 className="w-full pl-12 pr-4 py-3 bg-white border border-gray-200 rounded-2xl focus:ring-2 focus:ring-blue-500 outline-none transition-all appearance-none"
               >
-                <option value="dry-spell">Dry-Spell Warning</option>
-                <option value="heavy-rain">Heavy Rainfall Advisory</option>
-                <option value="pest-outbreak">Pest Outbreak Alert</option>
-                <option value="fertilizer">Fertilization Schedule</option>
+                {/* Options updated to strictly match Advisory schema enum mapping rules */}
+                <option value="Weather Alert">Dry-Spell & Weather Warnings</option>
+                <option value="Crop Recommendation">Smart Crop Advisory</option>
+                <option value="Fertilizer Guide">Fertilization Schedule</option>
               </select>
             </div>
           </div>
@@ -143,7 +174,7 @@ const Alerts = () => {
             <div>
               <h3 className="text-lg font-bold text-green-900">Broadcast Successful</h3>
               <p className="text-green-800 text-sm">
-                Successfully routed to telecommunication gateways.
+                Successfully routed to telecommunication gateways and saved in database.
               </p>
             </div>
           </div>

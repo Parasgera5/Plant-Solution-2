@@ -1,11 +1,11 @@
 // frontend/src/components/AuthModal.jsx
 import { useState } from 'react';
-import { X, Phone, Lock, User as UserIcon, MapPin, CheckCircle2, Loader2 } from 'lucide-react';
+import { X, Phone, Lock, User as UserIcon, MapPin, CheckCircle2, Loader2, Shield } from 'lucide-react';
 import useAuthStore from '../store/useAuthStore';
 
 const AuthModal = ({ isOpen, onClose }) => {
   const [isLoginView, setIsLoginView] = useState(true);
-  const [formData, setFormData] = useState({ phone: '', password: '', name: '', lat: null, lng: null });
+  const [formData, setFormData] = useState({ phone: '', password: '', name: '', role: 'farmer', lat: null, lng: null });
   const [isLocating, setIsLocating] = useState(false);
   const [locationError, setLocationError] = useState(null);
   
@@ -45,12 +45,11 @@ const AuthModal = ({ isOpen, onClose }) => {
     if (isLoginView) {
       success = await login(formData.phone, formData.password);
     } else {
-      // Pass the precise coordinates to the backend during registration
       success = await register({
         name: formData.name,
         phone: formData.phone,
         password: formData.password,
-        role: 'farmer',
+        role: formData.role, // Pass the selected role to the backend
         location: {
           coordinates: { lat: formData.lat, lng: formData.lng }
         }
@@ -63,7 +62,6 @@ const AuthModal = ({ isOpen, onClose }) => {
   return (
     <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-sm p-4">
       <div className="bg-white rounded-3xl shadow-2xl w-full max-w-md relative overflow-hidden">
-        
         <button onClick={onClose} className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 z-10">
           <X className="w-6 h-6" />
         </button>
@@ -86,6 +84,20 @@ const AuthModal = ({ isOpen, onClose }) => {
                   <UserIcon className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
                   <input type="text" placeholder="Full Name" required value={formData.name} onChange={(e) => setFormData({ ...formData, name: e.target.value })} className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none" />
                 </div>
+
+                {/* ROLE SELECTION DROPDOWN */}
+                <div className="relative">
+                  <Shield className="absolute left-3 top-1/2 -translate-y-1/2 text-gray-400 w-5 h-5" />
+                  <select 
+                    value={formData.role} 
+                    onChange={(e) => setFormData({ ...formData, role: e.target.value })} 
+                    className="w-full pl-10 pr-4 py-3 bg-gray-50 border border-gray-200 rounded-xl focus:ring-2 focus:ring-green-500 outline-none appearance-none"
+                  >
+                    <option value="farmer">Farmer (Standard Access)</option>
+                    <option value="expert">Rythu Seva Expert</option>
+                    <option value="admin">System Admin</option>
+                  </select>
+                </div>
                 
                 {/* Geolocation Button */}
                 <div className="flex flex-col space-y-2">
@@ -98,9 +110,6 @@ const AuthModal = ({ isOpen, onClose }) => {
                       {isLocating ? 'Acquiring GPS...' : formData.lat ? 'Precise Location Captured' : 'Get Precise Location (GPS)'}
                     </span>
                   </button>
-                  {formData.lat && (
-                    <span className="text-xs text-gray-500 text-center">Lat: {formData.lat.toFixed(4)}, Lng: {formData.lng.toFixed(4)}</span>
-                  )}
                 </div>
               </>
             )}

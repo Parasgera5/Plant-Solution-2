@@ -3,6 +3,7 @@ import { useState, useRef } from 'react';
 import { UploadCloud, Search, Leaf, ShieldCheck, MapPin, Globe } from 'lucide-react';
 import useAuthStore from '../../store/useAuthStore';
 import { getLocalWeather } from '../../lib/weather';
+import api from '../../lib/axios';
 
 const PlantId = () => {
   const { user } = useAuthStore();
@@ -10,32 +11,45 @@ const PlantId = () => {
   const [location, setLocation] = useState('');
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
+  const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
 
   const handleAnalyze = async () => {
     if (!file || !location) return;
     setIsAnalyzing(true);
+    setResult(null);
+    setError(null);
     
-    const weather = await getLocalWeather(location);
+    try {
+      const weather = await getLocalWeather(location);
+      // Ensure this variable is defined here
+      const weatherString = weather 
+        ? `Temp: ${weather.temperature}°C, Humidity: ${weather.humidity}%` 
+        : 'Weather unavailable';
 
-    setTimeout(() => {
-      setResult({
-        name: "Holy Basil (Tulsi)",
-        scientific: "Ocimum tenuiflorum",
-        edible: true,
-        medicinal: "Highly Medicinal. Used in Ayurveda for respiratory issues.",
-        habitatCheck: weather 
-          ? `Your current temperature is ${weather.temperature}°C. This plant thrives between 20°C and 30°C, making your environment ideal.`
-          : "Thrives in warm, tropical climates."
+      const formData = new FormData();
+      formData.append('image', file);
+      // Ensure the key 'weatherContext' matches the backend exactly
+      formData.append('weatherContext', weatherString); 
+
+      const response = await api.post('/ai/identify', formData, {
+        headers: { 'Content-Type': 'multipart/form-data' },
       });
+
+      setResult(response.data.data);
+    } catch (err) {
+      setError("Failed to identify plant. Please check your connection.");
+    } finally {
       setIsAnalyzing(false);
-    }, 2000);
+    }
   };
 
   return (
     <div className="animate-in fade-in duration-500">
       <h2 className="text-3xl font-bold text-gray-900 mb-3">Botanical Identifier</h2>
-      <p className="text-gray-500 mb-8 text-lg">Upload a photo and your location. We will identify the plant and check its climate compatibility.</p>
+      <p className="text-gray-500 mb-6 text-lg">Upload a photo and your location. We will identify the plant and check its climate compatibility.</p>
+
+      {error && <div className="bg-red-50 text-red-600 p-4 rounded-xl mb-6 font-medium border border-red-100">{error}</div>}
 
       <div className="space-y-6">
         <div>

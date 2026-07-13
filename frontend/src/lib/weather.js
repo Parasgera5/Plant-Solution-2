@@ -5,33 +5,30 @@
  * @param {string} city - The name of the city or district
  * @returns {object|null} - Weather data object or null if failed
  */
+// frontend/src/lib/weather.js
 export const getLocalWeather = async (city) => {
   try {
-    // 1. Geocoding: Convert City Name to Latitude/Longitude
-    const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${city}&count=1`);
+    const geoResponse = await fetch(`https://geocoding-api.open-meteo.com/v1/search?name=${encodeURIComponent(city)}&count=1`);
     const geoData = await geoResponse.json();
     
-    if (!geoData.results || geoData.results.length === 0) {
-      throw new Error("Location not found");
-    }
-    
-    const { latitude, longitude, name, admin1, country } = geoData.results[0];
+    if (!geoData.results) return null; // Return null instead of crashing
 
-    // 2. Weather Fetch: Get Temp, Humidity, Rain, and Soil Moisture
+    const { latitude, longitude, name, admin1 } = geoData.results[0];
     const weatherResponse = await fetch(
-      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation,soil_temperature_0cm&timezone=auto`
+      `https://api.open-meteo.com/v1/forecast?latitude=${latitude}&longitude=${longitude}&current=temperature_2m,relative_humidity_2m,precipitation&timezone=auto`
     );
     const weatherData = await weatherResponse.json();
 
+    // Check if current data exists before accessing it
+    if (!weatherData.current) return null;
+
     return {
-      resolvedLocation: `${name}, ${admin1 || country}`,
+      resolvedLocation: `${name}, ${admin1}`,
       temperature: weatherData.current.temperature_2m,
       humidity: weatherData.current.relative_humidity_2m,
       precipitation: weatherData.current.precipitation,
-      soilTemp: weatherData.current.soil_temperature_0cm,
     };
   } catch (error) {
-    console.error("Failed to fetch weather data:", error);
-    return null;
+    return null; // Return null on failure so UI handles it gracefully
   }
 };

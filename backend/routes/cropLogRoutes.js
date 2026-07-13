@@ -1,27 +1,20 @@
-// backend/routes/cropLogRoutes.js
+// backend/routes/cropRoutes.js
 import express from 'express';
-import multer from 'multer';
 import { diagnoseCrop, getMyCropLogs } from '../controllers/cropLogController.js';
-import { protect, authorize } from '../middlewares/authMiddleware.js';
+import { protect } from '../middlewares/authMiddleware.js'; // Verify double dot directory pathing matches your tree
+import multer from 'multer';
 
 const router = express.Router();
 
-// Multer configuration: Store file in memory (RAM) as a Buffer
+// Using memory storage configuration to preserve binary streams for Gemini
 const storage = multer.memoryStorage();
-// Limit file size to 5MB to prevent memory exhaustion
 const upload = multer({ 
   storage,
-  limits: { fileSize: 5 * 1024 * 1024 } 
+  limits: { fileSize: 10 * 1024 * 1024 } // 10MB limit padding to avoid size drops
 });
 
-// All routes in this file require the user to be logged in
-router.use(protect); 
-
-// Endpoint expects 'multipart/form-data' with a field named 'image'
-// Only users with the 'farmer' role can submit new diagnoses
-router.post('/diagnose', authorize('farmer'), upload.single('image'), diagnoseCrop);
-
-// Retrieve historical data
-router.get('/my-logs', getMyCropLogs);
+// CRITICAL path sequence: Auth Validation -> File Streaming Parsing -> Business Logic execution
+router.post('/diagnose', protect, upload.single('image'), diagnoseCrop);
+router.get('/my-logs', protect, getMyCropLogs);
 
 export default router;

@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { MapPin, Sprout, Droplets, Sun, Calendar } from 'lucide-react';
 import useAuthStore from '../../store/useAuthStore';
 import { getLocalWeather } from '../../lib/weather';
+import api from '../../lib/axios';
 
 const CarePlan = () => {
   const { user } = useAuthStore();
@@ -10,33 +11,33 @@ const CarePlan = () => {
   const [location, setLocation] = useState('');
   const [isGenerating, setIsGenerating] = useState(false);
   const [plan, setPlan] = useState(null);
+const [error, setError] = useState(null);
 
   const handleGenerate = async (e) => {
     e.preventDefault();
     if (!plant || !location) return;
     setIsGenerating(true);
+    setError(null);
+    setPlan(null);
     
-    const weather = await getLocalWeather(location);
+    try {
+      const weather = await getLocalWeather(location);
+      const weatherString = weather 
+        ? `${weather.resolvedLocation}. Temp: ${weather.temperature}°C, Rain: ${weather.precipitation}mm` 
+        : 'Weather unavailable';
 
-    setTimeout(() => {
-      // Dynamic response based on real weather
-      const isHot = weather && weather.temperature > 30;
-      const isDry = weather && weather.precipitation === 0;
-
-      setPlan({
-        suitability: isHot ? "Moderate (Requires shade)" : "Optimal",
-        water: isDry 
-          ? `Since there is no rain expected in ${weather.resolvedLocation}, water deeply every morning.` 
-          : "Rain expected. Rely on natural precipitation, only water if soil feels completely dry.",
-        sunlight: isHot ? "Provide afternoon shade to prevent leaf scorch." : "Requires 6-8 hours of direct sunlight.",
-        schedule: [
-          { phase: "Current Weather Phase", action: `Adjusting for ${weather ? weather.temperature : '--'}°C conditions.` },
-          { phase: "Week 1-2 (Establishment)", action: "Keep soil consistently moist. Apply root-boosting fertilizer." },
-          { phase: "Week 3+ (Growth)", action: "Monitor for pests which thrive in current humidity levels." }
-        ]
+      // Hit our new Backend AI Controller
+      const response = await api.post('/ai/care-plan', {
+        plant: plant,
+        weatherContext: weatherString
       });
+
+      setPlan(response.data.data);
+    } catch (err) {
+      setError("Failed to generate plan. Please try again.");
+    } finally {
       setIsGenerating(false);
-    }, 2000);
+    }
   };
 
   return (

@@ -3,6 +3,7 @@ import { useState, useRef } from 'react';
 import { UploadCloud, AlertTriangle, Activity, MapPin, CloudRain } from 'lucide-react';
 import useAuthStore from '../../store/useAuthStore';
 import { getLocalWeather } from '../../lib/weather';
+import api from '../../lib/axios';
 
 const DiseaseDetection = () => {
   const { user } = useAuthStore();
@@ -11,36 +12,60 @@ const DiseaseDetection = () => {
   const [isAnalyzing, setIsAnalyzing] = useState(false);
   const [result, setResult] = useState(null);
   const [weatherCtx, setWeatherCtx] = useState(null);
+  const [error, setError] = useState(null);
   const fileInputRef = useRef(null);
 
-  const handleAnalyze = async () => {
-    if (!file || !location) return;
-    setIsAnalyzing(true);
-    setResult(null);
+  // frontend/src/components/services/DiseaseDetection.jsx
 
-    // 1. Fetch real weather data
+const handleAnalyze = async () => {
+  if (!file || !location) return;
+  setIsAnalyzing(true);
+  setResult(null);
+  setError(null);
+
+  try {
+    // 1. Resolve local weather metrics safely
     const weather = await getLocalWeather(location);
     setWeatherCtx(weather);
+    
+    const weatherString = weather 
+      ? `Location: ${weather.resolvedLocation}. Temperature: ${weather.temperature}°C, Humidity: ${weather.humidity}%` 
+      : 'Regional environment parameters: Standard conditions.';
 
-    // 2. Simulate Gemini API processing with weather context
-    setTimeout(() => {
-      // Dynamic logic based on real weather
-      const isHumid = weather && weather.humidity > 60;
-      
-      setResult({
-        disease: isHumid ? "Powdery Mildew / Fungal Blight" : "Spider Mite Infestation / Heat Stress",
-        confidence: Math.floor(Math.random() * (99 - 88 + 1) + 88), // Random 88-99%
-        severity: isHumid ? "High" : "Moderate",
-        cause: weather 
-          ? `Driven by your local conditions: ${weather.temperature}°C with ${weather.humidity}% humidity makes this environment highly susceptible to this issue.` 
-          : "Pathogen identified from leaf structure.",
-        cure: isHumid 
-          ? "Apply a sulfur-based fungicide immediately. Prune overlapping leaves." 
-          : "Increase watering frequency and apply neem oil spray at dusk.",
-      });
-      setIsAnalyzing(false);
-    }, 2500);
-  };
+    // 2. Build multi-part form body payload
+    const formData = new FormData();
+    formData.append('image', file);
+    
+    // CRITICAL: This MUST match the key names defined in your controller req.body schema targets
+    formData.append('cropType', 'Tomato'); // Or pass a dynamic field variable if capturing user inputs
+    formData.append('weatherContext', weatherString);
+
+    // 3. Dispatch stream across Axios transport layer
+    const response = await api.post('/crops/diagnose', formData, {
+      headers: { 
+        'Content-Type': 'multipart/form-data' 
+      },
+    });
+
+    // 4. Bind the processed Mongoose schema block directly to your results panel layout hook
+    // response.data.data.aiDiagnosis now matches the saved document object
+    const savedLogData = response.data.data;
+    
+    setResult({
+      disease: savedLogData.aiDiagnosis.diseaseName,
+      confidence: savedLogData.aiDiagnosis.confidenceScore,
+      severity: savedLogData.aiDiagnosis.confidenceScore > 80 ? "High" : "Moderate",
+      cause: `Environment verification data: ${weatherString}`,
+      cure: savedLogData.aiDiagnosis.treatmentRecommendation
+    });
+    
+  } catch (err) {
+    console.error("Transmission error logged inside frame:", err);
+    setError(err.response?.data?.message || "Internal diagnostic link failed. Check backend console logs.");
+  } finally {
+    setIsAnalyzing(false);
+  }
+};
 
   return (
     <div className="animate-in fade-in duration-500">

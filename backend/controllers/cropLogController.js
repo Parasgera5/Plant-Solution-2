@@ -19,29 +19,49 @@ export const diagnoseCrop = asyncHandler(async (req, res) => {
     throw new Error('Please specify the crop type (e.g., Wheat, Rice)');
   }
 
-  // 2. Send the image buffer directly to our AI service
-  const aiResult = await analyzeCropImage(req.file.buffer, req.file.mimetype);
+  // Double check that auth middleware passed user data correctly
+  if (!req.user || !req.user._id) {
+    res.status(401);
+    throw new Error('Not authorized, user credentials missing context');
+  }
 
-  // 3. Save the interaction to the database
-  const newLog = await CropLog.create({
-    farmer: req.user._id, // Gotten from the auth middleware
-    cropType: cropType,
-    // In a real production app, we would upload the buffer to AWS S3/Cloudinary here 
-    // and save the URL. For this MVP, we leave it blank or mock it.
-    mediaUrl: 'pending_cloud_upload_url', 
-    aiDiagnosis: {
-      diseaseName: aiResult.diseaseName,
-      confidenceScore: aiResult.confidenceScore,
-      treatmentRecommendation: aiResult.treatmentRecommendation,
-    },
-    status: 'AI Analyzed'
-  });
+  try {
+    console.log(`[Diagnostic Engine] Processing ${cropType} image for user: ${req.user._id}`);
+    
+    // 2. Send the image buffer directly to our AI service
+    const aiResult = await analyzeCropImage(req.file.buffer, req.file.mimetype);
+    
+    // Safeguard against malformed JSON structure from AI service
+    const diseaseName = aiResult?.diseaseName || 'Undetermined Condition';
+    const confidenceScore = aiResult?.confidenceScore || 0;
+    const treatmentRecommendation = aiResult?.treatmentRecommendation || 'No immediate treatment parameters returned. Monitor crop closely.';
 
-  // 4. Send the successful response back to the frontend
-  res.status(201).json({
-    success: true,
-    data: newLog
-  });
+    // 3. Save the interaction to the database
+    const newLog = await CropLog.create({
+      farmer: req.user._id,
+      cropType: cropType,
+      mediaUrl: 'pending_cloud_upload_url', 
+      aiDiagnosis: {
+        diseaseName,
+        confidenceScore,
+        treatmentRecommendation,
+      },
+      status: 'AI Analyzed'
+    });
+
+    // 4. Send the successful response back to the frontend
+    res.status(201).json({
+      success: true,
+      data: newLog
+    });
+
+  } catch (error) {
+    console.error("Error inside diagnoseCrop controller execution:", error);
+    res.status(500).json({ 
+      success: false, 
+      message: error.message || "Failed to process AI diagnostics on crop canvas." 
+    });
+  }
 });
 
 // @desc    Get all crop logs for the logged-in farmer
